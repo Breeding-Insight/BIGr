@@ -526,19 +526,12 @@ madc2vcf_targets <- function(madc_file,
   vcf_df$FORMAT <- paste("DP","RA","AD",sep=":")
 
   #Combine info from the matrices to form the VCF information for each sample
-  m_size <- melt(as.matrix(size_df), varnames = c("Row", "Col"), value.name = "Value")
-  m_ref  <- melt(as.matrix(ref_df),  varnames = c("Row", "Col"), value.name = "Value")
-  m_ad   <- melt(as.matrix(ad_df),   varnames = c("Row", "Col"), value.name = "Value")
-
-  combined_long <- m_size
-  combined_long$Combined <- paste(m_size$Value, m_ref$Value, m_ad$Value, sep = ":")
-
-  combined_wide <- suppressMessages(dcast(combined_long, Row ~ Col, value.var = "Combined"))
-  rownames(combined_wide) <- combined_wide$Row
-  combined_wide$Row <- NULL
-  colnames(combined_wide) <- colnames(size_df)
-
-  geno_df <- as.matrix(combined_wide)
+  #(pasted cell by cell, so the marker and sample order of size_df is kept)
+  geno_df <- matrix(
+    paste(as.matrix(size_df), as.matrix(ref_df), as.matrix(ad_df), sep = ":"),
+    nrow = nrow(size_df),
+    dimnames = list(rownames(size_df), colnames(size_df))
+  )
   vmsg("Sample columns formatted for VCF", verbose = verbose, level = 1, type = ">>")
 
   #Combine the dataframes together

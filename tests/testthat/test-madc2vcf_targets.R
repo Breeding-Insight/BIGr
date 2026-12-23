@@ -883,3 +883,30 @@ test_that("vcf_header and reference set the reference genome lines of the header
                                   vcf_header = header, verbose = FALSE),
                  "not listed in the ##contig lines")
 })
+
+test_that("numeric sample names keep their own read counts", {
+  madc_file <- system.file("example_MADC_FixedAlleleID.csv", package="BIGr")
+  report <- read.csv(madc_file, check.names = FALSE)
+  n_samples <- ncol(report) - 3
+
+  # VCF with the original sample names
+  temp <- tempfile(fileext = ".vcf")
+  suppressWarnings(madc2vcf_targets(madc_file = madc_file, output.file = temp, reference = "test", verbose = FALSE))
+  expected <- read.vcfR(temp, verbose = FALSE)@gt[, -1]
+
+  # Names that are all numbers, not in numeric order, and zero-padded names
+  numeric_names <- as.character(c(300, 20, 1000, 5, 42, 7, 150, 9000, 61, 2))[seq_len(n_samples)]
+  for (new_names in list(numeric_names, sprintf("%04d", as.integer(numeric_names)))) {
+    colnames(report)[-(1:3)] <- new_names
+    madc_numeric <- tempfile(fileext = ".csv")
+    write.csv(report, madc_numeric, row.names = FALSE, quote = FALSE)
+
+    temp <- tempfile(fileext = ".vcf")
+    suppressWarnings(madc2vcf_targets(madc_file = madc_numeric, output.file = temp, reference = "test", verbose = FALSE))
+    gt <- read.vcfR(temp, verbose = FALSE)@gt[, -1]
+
+    # The sample order of the MADC is kept, and each sample keeps its own data
+    expect_equal(colnames(gt), new_names)
+    expect_equal(unname(gt), unname(expected))
+  }
+})

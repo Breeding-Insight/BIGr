@@ -1,5 +1,6 @@
 # BIGr 0.11.1
 
+-   Fixed `madc2vcf_targets()` writing the read counts under the wrong sample when all sample names are numbers (e.g. `300`, `20`, `0042`). The sample columns were written in numeric order while the header kept the order of the MADC, so each sample had the read counts of another sample, without an error or warning. The sample order of the MADC is now kept. The INFO fields and files with at least one non-numeric sample name were not affected.
 -   New `SpecialChar` check in `check_madc_sanity()`. It is `TRUE` when a sample name (column 4 onward) has a character other than letters, digits, `_`, `.` or `-`, such as a space, `/`, `#` or `(`. The names found are returned in the new `special_char_samples` element. `read.csv()` with the default `check.names = TRUE` replaces these characters with `.` before the check can find them, so read the MADC with `check.names = FALSE`.
 -   `madc2vcf_targets()`, `madc2vcf_all()` and `madc2vcf_multi()` now remove the special characters from the sample names before writing the VCF (e.g. `sample 2` becomes `sample2`). If two names become the same, `_1`, `_2`, ... is added to the later ones, and a name with no valid characters becomes `Sample`. Each renamed sample is reported as `'old' -> 'new'` when `verbose = TRUE`. Sample names with special characters are no longer kept unchanged in the VCF.
 

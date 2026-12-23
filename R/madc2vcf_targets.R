@@ -29,6 +29,9 @@
 #'   * `DP`   - total reads (ref + alt)
 #'   * `RA`   - reads supporting the reference allele
 #'   * `AD`   - `"ref,alt"` counts
+#' - Header: the `##reference` and `##contig` lines come from `vcf_header` and/or
+#'   `reference`. A `##BIGrCommandLine` line with the function call is always
+#'   added.
 #'
 #' **Strand handling**
 #' If a target ID appears in `botloci_file`, its probe sequences are reverse-
@@ -92,13 +95,25 @@
 #'   multiple allele rows per target that should be aggregated.
 #' @param verbose logical (default `TRUE`). If `TRUE`, prints detailed progress
 #'   messages about each processing step.
+#' @param vcf_header character or `NULL` (default `NULL`). Path or URL to a VCF
+#'   header file with the `##reference` and `##contig` lines of the reference
+#'   genome, such as the VCF header files provided with the microhaplotype
+#'   databases. Only the `##reference` and `##contig` lines are used; the
+#'   `##fileformat`, `##INFO` and `##FORMAT` lines are written by the function.
+#'   A warning is given if a `CHROM` in the output is not listed in the
+#'   `##contig` lines.
+#' @param reference character or `NULL` (default `NULL`). Reference genome ID
+#'   written to the `##reference` line (e.g. `"GCF_020283565.1"`). Use it when no
+#'   `vcf_header` file is available, or to replace the `##reference` line of
+#'   `vcf_header`. If neither `vcf_header` nor `reference` is given, the
+#'   `##reference` and `##contig` lines are left out of the header with a warning.
 #'
 #' @return (Invisibly) returns the path to `output.file`. The side effect is a
 #'   **VCF v4.3** written to disk containing one row per target and columns for all
 #'   samples in the MADC file.
 #'
 #' @section Dependencies:
-#' Uses **dplyr**, **tidyr**, **tibble**, **reshape2**, **Biostrings** and base
+#' Uses **dplyr**, **tidyr**, **tibble**, **Biostrings** and base
 #' **utils**. Helper functions expected in this package: `check_madc_sanity()`,
 #' `get_countsMADC()`, `get_counts()`, and `check_botloci()`.
 #'
@@ -115,7 +130,8 @@
 #'   madc_file    = madc_file,
 #'   output.file  = out_vcf,
 #'   botloci_file = bot_file,
-#'   get_REF_ALT  = TRUE
+#'   get_REF_ALT  = TRUE,
+#'   reference    = "example_genome_v1"
 #' )
 #' }
 #'
@@ -129,7 +145,6 @@
 #' @import tidyr
 #' @import tibble
 #' @importFrom stats setNames
-#' @importFrom reshape2 melt dcast
 #' @importFrom utils write.table
 #' @importFrom Biostrings DNAString reverseComplement
 #'
@@ -140,7 +155,9 @@ madc2vcf_targets <- function(madc_file,
                              markers_info = NULL,
                              get_REF_ALT = FALSE,
                              collapse_matches_counts = FALSE,
-                             verbose = TRUE) {
+                             verbose = TRUE,
+                             vcf_header = NULL,
+                             reference = NULL) {
 
   vmsg("Running BIGr madc2vcf_targets", verbose = verbose, level = 0, type = ">>")
   vmsg("madc_file               : %s", verbose = verbose, level = 1, type = ">>", madc_file)
@@ -149,6 +166,8 @@ madc2vcf_targets <- function(madc_file,
   vmsg("markers_info            : %s", verbose = verbose, level = 1, type = ">>", if (is.null(markers_info)) "NULL" else markers_info)
   vmsg("get_REF_ALT             : %s", verbose = verbose, level = 1, type = ">>", get_REF_ALT)
   vmsg("collapse_matches_counts : %s", verbose = verbose, level = 1, type = ">>", collapse_matches_counts)
+  vmsg("vcf_header              : %s", verbose = verbose, level = 1, type = ">>", if (is.null(vcf_header)) "NULL" else vcf_header)
+  vmsg("reference               : %s", verbose = verbose, level = 1, type = ">>", if (is.null(reference)) "NULL" else reference)
 
   vmsg("Checking inputs", verbose = verbose, level = 0, type = ">>")
 
@@ -163,12 +182,17 @@ madc2vcf_targets <- function(madc_file,
   # Create a VCF header line with metadata about the command and its parameters
   bigr_meta <- paste0('##BIGrCommandLine.madc2vcf_targets=<ID=madc2vcf_targets,Version="',
                       packageVersion("BIGr"), '",Data="',
-                      Sys.time(),'", CommandLine="> madc2vcf_targets(',deparse(substitute(madc_file)),', ',
+                      Sys.time(),'",CommandLine="', vcf_quote_escape(paste0('> madc2vcf_targets(',deparse1(substitute(madc_file)),', ',
                       "output.file= ", output.file, ', ',
                       "botloci_file= ", botloci_file, ', ',
                       "markers_info= ", markers_info, ', ',
                       "get_REF_ALT= ", get_REF_ALT, ', ',
-                      "verbose= ", verbose,')">')
+                      "vcf_header= ", vcf_header, ', ',
+                      "reference= ", reference, ', ',
+                      "verbose= ", verbose,')')), '">')
+
+  # Reference genome lines for the VCF header
+  ref_lines <- vcf_reference_lines(vcf_header, reference)
 
   # MADC checks
   report <- read.csv(madc_file, check.names = FALSE)
@@ -227,6 +251,8 @@ madc2vcf_targets <- function(madc_file,
       report <- report[-c(1:7),]
     }
   }
+
+  if(isTRUE(checks$checks["SpecialChar"])) report <- clean_sample_names(report, verbose = verbose)
 
   if(checks$checks["allNArow"]){
     idx <- apply(report, 1, function(x) all(is.na(x) | x == ""))
@@ -469,8 +495,7 @@ madc2vcf_targets <- function(madc_file,
   vcf_header <- c(
     "##fileformat=VCFv4.3",
     paste0("##BIGr_madc2vcf=",packageVersion("BIGr")),
-    "##reference=NA",
-    "##contig=<ID=NA,length=NA>",
+    ref_lines$lines,
     '##INFO=<ID=DP,Number=1,Type=Integer,Description="Total Depth">',
     '##INFO=<ID=ADS,Number=R,Type=Integer,Description="Depths for the ref and each alt allele in the order listed">',
     '##FORMAT=<ID=DP,Number=1,Type=Integer,Description="Read depth">',
@@ -500,19 +525,13 @@ madc2vcf_targets <- function(madc_file,
   vcf_df$FORMAT <- paste("DP","RA","AD",sep=":")
 
   #Combine info from the matrices to form the VCF information for each sample
-  m_size <- melt(as.matrix(size_df), varnames = c("Row", "Col"), value.name = "Value")
-  m_ref  <- melt(as.matrix(ref_df),  varnames = c("Row", "Col"), value.name = "Value")
-  m_ad   <- melt(as.matrix(ad_df),   varnames = c("Row", "Col"), value.name = "Value")
-
-  combined_long <- m_size
-  combined_long$Combined <- paste(m_size$Value, m_ref$Value, m_ad$Value, sep = ":")
-
-  combined_wide <- suppressMessages(dcast(combined_long, Row ~ Col, value.var = "Combined"))
-  rownames(combined_wide) <- combined_wide$Row
-  combined_wide$Row <- NULL
-  colnames(combined_wide) <- colnames(size_df)
-
-  geno_df <- as.matrix(combined_wide)
+  #(pasted cell by cell, so the marker and sample order of size_df is kept)
+  geno_df <- matrix(
+    paste(as.matrix(size_df), as.matrix(ref_df), as.matrix(ad_df), sep = ":"),
+    nrow = nrow(size_df),
+    ncol = ncol(size_df),
+    dimnames = list(rownames(size_df), colnames(size_df))
+  )
   vmsg("Sample columns formatted for VCF", verbose = verbose, level = 1, type = ">>")
 
   #Combine the dataframes together
@@ -522,9 +541,7 @@ madc2vcf_targets <- function(madc_file,
   # Add # to the CHROM column name
   colnames(vcf_df)[1] <- "#CHROM"
 
-  # Remove markers with NA CHROM/POS (unmatched in markers_info, Case 3)
-  # This runs before the POS correction below, which would otherwise remove these
-  # markers as invalid POS values without the markers_info warning
+  # Remove markers with NA CHROM/POS (unmatched in markers_info, Case 3), before the POS correction below
   na_coord <- is.na(vcf_df[, 1]) | is.na(vcf_df$POS)
   if(any(na_coord)) {
     vmsg(paste(sum(na_coord), "markers removed: no matching entry found in markers_info."), verbose = verbose, level = 1, type = ">>")
@@ -564,6 +581,8 @@ madc2vcf_targets <- function(madc_file,
     )
     vcf_df <- vcf_df[-which(is.na(vcf_df$REF)),]
   }
+
+  check_vcf_contigs(vcf_df[[1]], ref_lines$contigs)
 
   # Write the header to the file
   writeLines(vcf_header, con = output.file)

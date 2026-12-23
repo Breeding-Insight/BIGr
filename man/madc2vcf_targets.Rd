@@ -11,7 +11,9 @@ madc2vcf_targets(
   markers_info = NULL,
   get_REF_ALT = FALSE,
   collapse_matches_counts = FALSE,
-  verbose = TRUE
+  verbose = TRUE,
+  vcf_header = NULL,
+  reference = NULL
 )
 }
 \arguments{
@@ -53,6 +55,20 @@ multiple allele rows per target that should be aggregated.}
 
 \item{verbose}{logical (default \code{TRUE}). If \code{TRUE}, prints detailed progress
 messages about each processing step.}
+
+\item{vcf_header}{character or \code{NULL} (default \code{NULL}). Path or URL to a VCF
+header file with the \verb{##reference} and \verb{##contig} lines of the reference
+genome, such as the VCF header files provided with the microhaplotype
+databases. Only the \verb{##reference} and \verb{##contig} lines are used; the
+\verb{##fileformat}, \verb{##INFO} and \verb{##FORMAT} lines are written by the function.
+A warning is given if a \code{CHROM} in the output is not listed in the
+\verb{##contig} lines.}
+
+\item{reference}{character or \code{NULL} (default \code{NULL}). Reference genome ID
+written to the \verb{##reference} line (e.g. \code{"GCF_020283565.1"}). Use it when no
+\code{vcf_header} file is available, or to replace the \verb{##reference} line of
+\code{vcf_header}. If neither \code{vcf_header} nor \code{reference} is given, the
+\verb{##reference} and \verb{##contig} lines are left out of the header with a warning.}
 }
 \value{
 (Invisibly) returns the path to \code{output.file}. The side effect is a
@@ -95,6 +111,9 @@ Targets with >1 polymorphism between sequences are discarded.
 \item \code{RA}   - reads supporting the reference allele
 \item \code{AD}   - \code{"ref,alt"} counts
 }
+\item Header: the \verb{##reference} and \verb{##contig} lines come from \code{vcf_header} and/or
+\code{reference}. A \verb{##BIGrCommandLine} line with the function call is always
+added.
 }
 
 \strong{Strand handling}
@@ -130,7 +149,7 @@ check result and \code{get_REF_ALT}:\tabular{llll}{
 }
 \section{Dependencies}{
 
-Uses \strong{dplyr}, \strong{tidyr}, \strong{tibble}, \strong{reshape2}, \strong{Biostrings} and base
+Uses \strong{dplyr}, \strong{tidyr}, \strong{tibble}, \strong{Biostrings} and base
 \strong{utils}. Helper functions expected in this package: \code{check_madc_sanity()},
 \code{get_countsMADC()}, \code{get_counts()}, and \code{check_botloci()}.
 }
@@ -148,7 +167,8 @@ madc2vcf_targets(
   madc_file    = madc_file,
   output.file  = out_vcf,
   botloci_file = bot_file,
-  get_REF_ALT  = TRUE
+  get_REF_ALT  = TRUE,
+  reference    = "example_genome_v1"
 )
 }
 

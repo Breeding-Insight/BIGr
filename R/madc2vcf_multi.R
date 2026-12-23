@@ -15,6 +15,7 @@
 #'   \code{BI_markerID}), \code{Chr}, and \code{Pos} columns.
 #' @param ploidy integer. Ploidy level of the samples passed to \code{taxaPloidy}.
 #'   Default is 2.
+#' @param verbose logical. Whether to print progress messages. Default is TRUE.
 #' @param vcf_header character or NULL. Optional path or URL to a VCF header file
 #'   with the \code{##reference} and \code{##contig} lines of the reference
 #'   genome, such as the VCF header files provided with the microhaplotype
@@ -38,7 +39,6 @@
 #'   site (SNP or indel) of a marker, with the read counts and genotypes of the
 #'   haplotypes summed per site allele. Sites with more than two alleles are
 #'   kept as multiallelic records.
-#' @param verbose logical. Whether to print progress messages. Default is TRUE.
 #'
 #' @return Invisible NULL. Writes a VCF file to \code{outfile}.
 #'
@@ -141,11 +141,11 @@ madc2vcf_multi <- function(madc_file,
                            outfile,
                            markers_info = NULL,
                            ploidy = 2L,
+                           verbose = TRUE,
                            vcf_header = NULL,
                            reference = NULL,
                            align_indels = TRUE,
-                           asSNPs = FALSE,
-                           verbose = TRUE) {
+                           asSNPs = FALSE) {
 
   vmsg("Running BIGr madc2vcf_multi", verbose = verbose, level = 0, type = ">>")
   vmsg("madc_file    : %s", verbose = verbose, level = 1, type = ">>", madc_file)

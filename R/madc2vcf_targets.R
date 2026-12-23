@@ -28,10 +28,10 @@
 #' - `FORMAT` fields (per sample):
 #'   * `DP`   - total reads (ref + alt)
 #'   * `RA`   - reads supporting the reference allele
+#'   * `AD`   - `"ref,alt"` counts
 #' - Header: the `##reference` and `##contig` lines come from `vcf_header` and/or
 #'   `reference`. A `##BIGrCommandLine` line with the function call is always
 #'   added.
-#'   * `AD`   - `"ref,alt"` counts
 #'
 #' **Strand handling**
 #' If a target ID appears in `botloci_file`, its probe sequences are reverse-
@@ -93,6 +93,8 @@
 #'   `|AltMatch` and `|RefMatch` rows are summed into their corresponding `|Ref`
 #'   and `|Alt` rows before building the matrices. Useful when the MADC contains
 #'   multiple allele rows per target that should be aggregated.
+#' @param verbose logical (default `TRUE`). If `TRUE`, prints detailed progress
+#'   messages about each processing step.
 #' @param vcf_header character or `NULL` (default `NULL`). Path or URL to a VCF
 #'   header file with the `##reference` and `##contig` lines of the reference
 #'   genome, such as the VCF header files provided with the microhaplotype
@@ -105,8 +107,6 @@
 #'   `vcf_header` file is available, or to replace the `##reference` line of
 #'   `vcf_header`. If neither `vcf_header` nor `reference` is given, the
 #'   `##reference` and `##contig` lines are left out of the header with a warning.
-#' @param verbose logical (default `TRUE`). If `TRUE`, prints detailed progress
-#'   messages about each processing step.
 #'
 #' @return (Invisibly) returns the path to `output.file`. The side effect is a
 #'   **VCF v4.3** written to disk containing one row per target and columns for all
@@ -156,9 +156,9 @@ madc2vcf_targets <- function(madc_file,
                              markers_info = NULL,
                              get_REF_ALT = FALSE,
                              collapse_matches_counts = FALSE,
+                             verbose = TRUE,
                              vcf_header = NULL,
-                             reference = NULL,
-                             verbose = TRUE) {
+                             reference = NULL) {
 
   vmsg("Running BIGr madc2vcf_targets", verbose = verbose, level = 0, type = ">>")
   vmsg("madc_file               : %s", verbose = verbose, level = 1, type = ">>", madc_file)

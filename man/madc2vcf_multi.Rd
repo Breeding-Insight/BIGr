@@ -10,11 +10,11 @@ madc2vcf_multi(
   outfile,
   markers_info = NULL,
   ploidy = 2L,
+  verbose = TRUE,
   vcf_header = NULL,
   reference = NULL,
   align_indels = TRUE,
-  asSNPs = FALSE,
-  verbose = TRUE
+  asSNPs = FALSE
 )
 }
 \arguments{
@@ -32,6 +32,8 @@ with marker metadata. Required when CloneIDs do not follow the
 
 \item{ploidy}{integer. Ploidy level of the samples passed to \code{taxaPloidy}.
 Default is 2.}
+
+\item{verbose}{logical. Whether to print progress messages. Default is TRUE.}
 
 \item{vcf_header}{character or NULL. Optional path or URL to a VCF header file
 with the \code{##reference} and \code{##contig} lines of the reference
@@ -59,8 +61,6 @@ the full haplotype sequences. If \code{TRUE}, each record is a variable
 site (SNP or indel) of a marker, with the read counts and genotypes of the
 haplotypes summed per site allele. Sites with more than two alleles are
 kept as multiallelic records.}
-
-\item{verbose}{logical. Whether to print progress messages. Default is TRUE.}
 }
 \value{
 Invisible NULL. Writes a VCF file to \code{outfile}.

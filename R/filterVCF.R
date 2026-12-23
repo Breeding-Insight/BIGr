@@ -52,16 +52,16 @@
 #' @param ploidy The ploidy of the species being analyzed. Required. Used to write
 #'   the missing genotype, so a diploid is recorded as `./.` and a tetraploid as
 #'   `./././.` when a call is filtered out.
-#' @param keep.depth Logical. What happens to the other FORMAT fields of a call
-#'   set to missing by `filter.DP` or `filter.MPP`. If `FALSE` (default), all of
-#'   them are set to missing, e.g. `0/1:3,2:5` becomes `./.:.:.`. If `TRUE`,
-#'   only GT is set to missing and the read counts and other fields are kept,
-#'   e.g. `./.:3,2:5`.
 #' @param output.file Output file name, without an extension (optional). When
 #'   supplied, the filtered VCF is written as a gzipped file and nothing is
 #'   returned. `.vcf.gz` is appended when `vcf.file` is a path, and
 #'   `_filtered.vcf.gz` when `vcf.file` is a vcfR object. When not supplied, a
 #'   vcfR object is returned instead and no file is written.
+#' @param keep.depth Logical. What happens to the other FORMAT fields of a call
+#'   set to missing by `filter.DP` or `filter.MPP`. If `FALSE` (default), all of
+#'   them are set to missing, e.g. `0/1:3,2:5` becomes `./.:.:.`. If `TRUE`,
+#'   only GT is set to missing and the read counts and other fields are kept,
+#'   e.g. `./.:3,2:5`.
 #' @param vcf_header Path or URL to a VCF header file with the `##reference` and
 #'   `##contig` lines of the reference genome (optional), such as the VCF header
 #'   files provided with the microhaplotype databases. Its `##contig` lines
@@ -109,8 +109,8 @@ filterVCF <- function(vcf.file,
                        filter.SAMPLE.miss = NULL,
                        filter.SNP.miss = NULL,
                        ploidy,
-                       keep.depth = FALSE,
                        output.file = NULL,
+                       keep.depth = FALSE,
                        vcf_header = NULL,
                        reference = NULL) {
 

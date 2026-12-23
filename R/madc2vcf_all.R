@@ -17,9 +17,9 @@
 #' @param others_rm_with_indels A logical value. If TRUE, Other alleles that contain insertions or deletions relative to the Ref sequence (as detected by pairwise alignment) are discarded. Default is TRUE.
 #' @param others_min_dist An integer or NULL. Distance in base pairs below which two SNPs in an Other allele are considered close to each other. Used together with `others_max_close_snps`. Default is 5.
 #' @param others_max_close_snps An integer or NULL. If not NULL, Other alleles with more than this many SNPs that are closer than `others_min_dist` base pairs to each other are discarded. The SNPs are counted before the target position and positions with N or IUPAC codes are removed. The filter is not applied if either `others_min_dist` or `others_max_close_snps` is NULL. Default is 3.
+#' @param verbose A logical value indicating whether to print metrics and progress to the console. Default is TRUE.
 #' @param vcf_header A string specifying the path or URL to a VCF header file with the `##reference` and `##contig` lines of the reference genome, such as the VCF header files provided with the microhaplotype databases. Only the `##reference` and `##contig` lines are used; the `##fileformat`, `##INFO` and `##FORMAT` lines are written by the function. A warning is given if a `CHROM` in the output is not listed in the `##contig` lines. Default is NULL.
 #' @param reference A string with the reference genome ID written to the `##reference` line (e.g. `"GCF_020283565.1"`). Use it when no `vcf_header` file is available, or to replace the `##reference` line of `vcf_header`. If neither `vcf_header` nor `reference` is given, the `##reference` and `##contig` lines are left out of the header with a warning. Default is NULL.
-#' @param verbose A logical value indicating whether to print metrics and progress to the console. Default is TRUE.
 #'
 #' @return This function does not return an R object. It writes the processed VCF file v4.3 to the specified `out_vcf` path.
 #'
@@ -87,9 +87,9 @@ madc2vcf_all <- function(madc,
                          others_rm_with_indels = TRUE,
                          others_min_dist = 5,
                          others_max_close_snps = 3,
+                         verbose = TRUE,
                          vcf_header = NULL,
-                         reference = NULL,
-                         verbose = TRUE){
+                         reference = NULL){
 
 
   # Check that file path arguments are strings before any processing

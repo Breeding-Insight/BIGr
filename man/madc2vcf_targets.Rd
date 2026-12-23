@@ -149,7 +149,7 @@ check result and \code{get_REF_ALT}:\tabular{llll}{
 }
 \section{Dependencies}{
 
-Uses \strong{dplyr}, \strong{tidyr}, \strong{tibble}, \strong{reshape2}, \strong{Biostrings} and base
+Uses \strong{dplyr}, \strong{tidyr}, \strong{tibble}, \strong{Biostrings} and base
 \strong{utils}. Helper functions expected in this package: \code{check_madc_sanity()},
 \code{get_countsMADC()}, \code{get_counts()}, and \code{check_botloci()}.
 }

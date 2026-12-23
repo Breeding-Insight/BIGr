@@ -113,7 +113,7 @@
 #'   samples in the MADC file.
 #'
 #' @section Dependencies:
-#' Uses **dplyr**, **tidyr**, **tibble**, **reshape2**, **Biostrings** and base
+#' Uses **dplyr**, **tidyr**, **tibble**, **Biostrings** and base
 #' **utils**. Helper functions expected in this package: `check_madc_sanity()`,
 #' `get_countsMADC()`, `get_counts()`, and `check_botloci()`.
 #'
@@ -145,7 +145,6 @@
 #' @import tidyr
 #' @import tibble
 #' @importFrom stats setNames
-#' @importFrom reshape2 melt dcast
 #' @importFrom utils write.table
 #' @importFrom Biostrings DNAString reverseComplement
 #'
@@ -530,6 +529,7 @@ madc2vcf_targets <- function(madc_file,
   geno_df <- matrix(
     paste(as.matrix(size_df), as.matrix(ref_df), as.matrix(ad_df), sep = ":"),
     nrow = nrow(size_df),
+    ncol = ncol(size_df),
     dimnames = list(rownames(size_df), colnames(size_df))
   )
   vmsg("Sample columns formatted for VCF", verbose = verbose, level = 1, type = ">>")
